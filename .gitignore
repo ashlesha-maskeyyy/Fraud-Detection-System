@@ -1,0 +1,22 @@
+# Environments
+.conda/
+env/
+venv/
+*.venv
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated database (recreated by database.py, shouldn't be committed)
+abc_ai_vault.db
+
+# VS Code
+.vscode/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Jupyter checkpoints
+.ipynb_checkpoints/

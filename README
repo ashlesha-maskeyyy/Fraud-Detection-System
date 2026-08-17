@@ -1,0 +1,93 @@
+# ABCAI — AI-Based Fraud Detection System for Mobile Payment Transactions
+
+An end-to-end machine learning system that detects fraudulent mobile payment transactions in real time. Built as a two-tier application: a **FastAPI** backend serving a trained **Random Forest** classifier, and a **Streamlit** dashboard for analysts to submit transactions (single or bulk CSV), view AI verdicts, and monitor system-wide activity.
+
+## Project Overview
+
+Mobile payment fraud is a growing problem in digital wallet ecosystems. This project simulates a fraud-screening pipeline: a transaction is submitted, engineered features are computed, a trained model estimates the probability of fraud, and the system returns a verdict plus a recommended action — **Approve**, **Request Additional Verification (OTP)**, or **Block Transaction** — based on the AI's confidence.
+
+Every decision is logged to a local SQLite database, giving a full audit trail that powers the dashboard's live analytics.
+
+## Dataset
+
+Trained on the [PaySim synthetic mobile money dataset](https://www.kaggle.com/datasets/ealaxi/paysim1), which simulates transactions based on real transaction logs from an African mobile money provider — including balances, transaction type, and fraud labels.
+
+## Model Performance (test set)
+
+| Model | Accuracy | Precision | Recall | F1-Score | ROC-AUC |
+|---|---|---|---|---|---|
+| Decision Tree (baseline) | 0.9991 | 0.5837 | 0.9976 | 0.7365 | 0.9996 |
+| **Random Forest (final)** | **0.9999** | **0.9218** | **0.9976** | **0.9582** | **0.9999** |
+
+The Random Forest was selected as the production model — it keeps the same near-perfect fraud recall as the Decision Tree while cutting false positives dramatically (precision jumps from 0.58 to 0.92).
+
+## Architecture
+
+```
+[Streamlit UI (ui.py)]  --HTTP-->  [FastAPI Backend (main.py)]  --> [Random Forest Model (.joblib)]
+        |                                    |
+        |                                    v
+        |                          [SQLite: abc_ai_vault.db]
+        v
+[Dashboard / History / Analysis pages]
+```
+
+- **`main.py`** — FastAPI backend. Loads the trained model, engineers features identically to training (log-transformed amount, balance-discrepancy heuristics, one-hot encoded transaction type), runs inference, maps risk to a recommended action, and logs every transaction.
+- **`ui.py`** — Streamlit frontend. Three pages: live dashboard (fraud rate, risk breakdown, activity trend), transaction analysis (manual entry or CSV batch upload), and a searchable audit history.
+- **`database.py`** — One-time setup script that creates the SQLite schema.
+- **`PaySim.ipynb`** — Full model development notebook: EDA, feature engineering, class balancing, hyperparameter tuning (GridSearchCV) for both Decision Tree and Random Forest, evaluation, and model export.
+- **`saved_models/nepal_fraud_rf_model.joblib`** — The trained, serialized Random Forest model.
+
+## Features
+
+- Real-time single-transaction fraud scoring via a web form
+- Bulk CSV upload for batch fraud analysis, with downloadable results
+- Risk-based recommended actions (Approve / OTP / Block)
+- Live analytics dashboard (fraud rate, class distribution, risk breakdown, transaction volume trend)
+- Full, searchable, exportable audit log of every decision made
+
+## Tech Stack
+
+Python · scikit-learn · FastAPI · Streamlit · Pandas · NumPy · Plotly · SQLite · Joblib
+
+## Setup & Running
+
+### 1. Install dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Initialize the database (one-time)
+```bash
+python database.py
+```
+
+### 3. Start the backend (terminal 1)
+```bash
+uvicorn main:app --reload
+```
+
+### 4. Start the frontend (terminal 2)
+```bash
+streamlit run ui.py
+```
+
+The app opens at `http://localhost:8501`. The API runs at `http://127.0.0.1:8000`.
+
+## Repository Structure
+
+```
+.
+├── PaySim.ipynb              # Model training & evaluation notebook
+├── main.py                   # FastAPI backend + inference logic
+├── ui.py                     # Streamlit frontend
+├── database.py                # SQLite schema setup
+├── requirements.txt
+├── saved_models/
+│   └── nepal_fraud_rf_model.joblib
+└── README.md
+```
+
+## Author
+
+Ashlesha Maskey
